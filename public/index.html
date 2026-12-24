@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Educational secure authentication with bcrypt, SQLite, sessions and TOTP.">
+<title>Secure Login System</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="shell bar-inner">
+  <a class="brand" href="/" aria-label="Secure Login System home"><span class="brand-icon" aria-hidden="true"><span></span></span><span>Secure Login System</span></a>
+  <span class="engine"><i></i> Node.js authentication</span>
+</div></header>
+<main class="shell">
+  <section class="intro"><div><h1 id="page-title">Your account. Protected.</h1><p id="page-subtitle">An authentication workspace with server-side sessions and optional two-factor verification.</p></div><div class="mode"><span>DEMO ENVIRONMENT</span><small>Use fictional account details only</small></div></section>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <div id="loading" class="panel loading" role="status">Connecting to the authentication server…</div>
+  <div id="auth-view" class="auth-layout" hidden>
+    <section class="panel auth-panel">
+      <div id="auth-tabs" class="tabs" role="group" aria-label="Authentication mode"><button id="tab-login" class="tab active" type="button" aria-pressed="true">Sign in</button><button id="tab-register" class="tab" type="button" aria-pressed="false">Create account</button></div>
+      <div id="login-view">
+        <h2>Sign in to your account</h2><p class="muted">Enter your registered email and password.</p>
+        <form id="login-form">
+          <label for="login-email">Email address</label><input id="login-email" type="email" name="email" placeholder="demo@example.test" autocapitalize="none" autocomplete="username" maxlength="254" required>
+          <label for="login-password">Password</label><div class="password-field"><input id="login-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" maxlength="72" required><button class="reveal" type="button" data-reveal="login-password" aria-label="Show password">Show</button></div>
+          <button class="primary full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="subtext">New here? <button class="link-button" type="button" data-tab="register">Create a demo account</button></p>
+      </div>
+      <div id="register-view" hidden>
+        <h2>Create your account</h2><p class="muted">This is an educational lab. Do not reuse a real password.</p>
+        <form id="register-form">
+          <label for="register-name">Display name</label><input id="register-name" name="name" placeholder="Demo User" autocomplete="off" maxlength="60" required>
+          <label for="register-email">Email address</label><input id="register-email" name="email" type="email" placeholder="demo@example.test" autocomplete="username" maxlength="254" required>
+          <label for="register-password">Password</label><div class="password-field"><input id="register-password" name="password" type="password" placeholder="Create a unique password" autocomplete="new-password" minlength="15" maxlength="72" required><button class="reveal" type="button" data-reveal="register-password" aria-label="Show password">Show</button></div>
+          <p id="password-hint" class="hint">At least 15 characters; up to 72 UTF-8 bytes.</p>
+          <label for="register-confirm">Confirm password</label><div class="password-field"><input id="register-confirm" type="password" placeholder="Repeat your password" autocomplete="new-password" minlength="15" maxlength="72" required><button class="reveal" type="button" data-reveal="register-confirm" aria-label="Show password">Show</button></div>
+          <button class="primary full" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form><p class="subtext">Already registered? <button type="button" class="link-button" data-tab="login">Sign in</button></p>
+      </div>
+      <div id="challenge-view" hidden>
+        <div class="step-label"><span>1</span> Password verified <span>2</span> Authenticator code</div>
+        <h2>Two-factor verification</h2><p class="muted">Enter the current six-digit code from your authenticator app. This challenge expires after 5 minutes.</p>
+        <form id="challenge-form"><label for="challenge-code">Authenticator code</label><input id="challenge-code" class="code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="000000" required><button class="primary full" type="submit">Verify &amp; sign in <span aria-hidden="true">→</span></button></form>
+        <button id="cancel-challenge" class="secondary full" type="button">Cancel sign-in</button>
+      </div>
+    </section>
+    <aside class="panel security-panel">
+      <div class="panel-heading"><h2>Security controls</h2><span class="status-dot">SERVER-SIDE</span></div>
+      <p class="muted">Built around real authentication mechanisms, not a simulated login.</p>
+      <div class="security-list">
+        <div class="control"><span class="control-icon">H</span><div><strong>Password hashing</strong><p>bcrypt with unique salts and configurable work factor.</p></div></div>
+        <div class="control"><span class="control-icon">DB</span><div><strong>Safe database access</strong><p>SQLite prepared statements and server-side validation.</p></div></div>
+        <div class="control"><span class="control-icon">S</span><div><strong>Session protection</strong><p>HttpOnly cookies, rotation and automatic expiry.</p></div></div>
+        <div class="control"><span class="control-icon">2</span><div><strong>Two-factor authentication</strong><p>Optional time-based codes from an authenticator app.</p></div></div>
+        <div class="control"><span class="control-icon">R</span><div><strong>Request safeguards</strong><p>CSRF tokens, rate limits and Helmet security headers.</p></div></div>
+      </div>
+      <div class="privacy-note"><strong>Educational demo</strong><p>Use invented names, addresses and passwords. This application stores account records in its database; it is not a production identity provider.</p></div>
+    </aside>
+  </div>
+  <section id="dashboard-view" hidden>
+    <div class="panel account-heading"><div><div class="eyeline"><i></i> AUTHENTICATED SESSION</div><h2 id="welcome-name">Welcome</h2><p id="account-email" class="muted"></p></div><button id="logout" type="button" class="secondary">Sign out <span aria-hidden="true">↗</span></button></div>
+    <div class="metric-grid">
+      <div class="metric panel"><span>Account status</span><strong class="mint">Authenticated</strong><small>Server-validated identity</small></div>
+      <div class="metric panel"><span>Password storage</span><strong>bcrypt</strong><small>Salted password hash</small></div>
+      <div class="metric panel"><span>Two-factor security</span><strong id="mfa-metric">Optional</strong><small id="mfa-metric-note">Add a second verification step</small></div>
+      <div class="metric panel"><span>Session policy</span><strong>30 min</strong><small>Idle timeout · 8-hour maximum</small></div>
+    </div>
+    <div class="dashboard-layout">
+      <section class="panel dashboard-panel">
+        <div class="panel-heading"><h2>Two-factor authentication</h2><span id="mfa-badge" class="pill">NOT ENABLED</span></div>
+        <p class="muted">Protect sign-in with a time-based one-time password (TOTP).</p>
+        <div id="mfa-off">
+          <div class="callout"><strong>Set up an authenticator</strong><p>Use an authenticator app that supports TOTP. Keep your setup key private. This educational app does not provide account recovery codes.</p></div>
+          <form id="setup-form"><label for="setup-password">Confirm current password</label><div class="password-field"><input id="setup-password" type="password" name="password" autocomplete="current-password" maxlength="72" required><button class="reveal" type="button" data-reveal="setup-password" aria-label="Show password">Show</button></div><button type="submit" class="primary full">Start 2FA setup <span aria-hidden="true">→</span></button></form>
+          <div id="setup-details" class="setup-details" hidden>
+            <h3>Scan the QR code</h3><p class="muted">Add the account to your authenticator app. If you cannot scan, enter the key manually.</p>
+            <div class="qr-container"><img id="qr-image" alt="Authenticator setup QR code" width="220" height="220"><div><label for="setup-key">Manual setup key</label><input id="setup-key" readonly autocomplete="off"><p class="hint">Time-based · 6 digits · 30 seconds. Setup expires after 5 minutes.</p></div></div>
+            <form id="confirm-form"><label for="confirm-code">Current authenticator code</label><input id="confirm-code" name="code" class="code-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button class="primary full" type="submit">Enable two-factor authentication</button></form>
+          </div>
+        </div>
+        <div id="mfa-on" hidden><div class="callout success-box"><strong>Two-factor authentication is enabled.</strong><p>Future logins require your password and a fresh code. Each accepted code can be used only once.</p></div>
+          <details><summary>Disable two-factor authentication</summary><p class="muted">Disabling requires your current password and a new code.</p><form id="disable-form"><label for="disable-password">Current password</label><div class="password-field"><input id="disable-password" type="password" name="password" maxlength="72" autocomplete="current-password" required><button class="reveal" type="button" data-reveal="disable-password" aria-label="Show password">Show</button></div><label for="disable-code">Authenticator code</label><input id="disable-code" class="code-input" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required><button class="secondary full" type="submit">Disable 2FA</button></form></details>
+        </div>
+      </section>
+      <section class="panel dashboard-panel"><div class="panel-heading"><h2>Account &amp; session</h2></div><dl class="account-data"><div><dt>Display name</dt><dd id="profile-name"></dd></div><div><dt>Email</dt><dd id="profile-email"></dd></div><div><dt>Registered</dt><dd id="profile-created"></dd></div><div><dt>Signed in at</dt><dd id="profile-login"></dd></div><div><dt>Secure cookie flag</dt><dd id="profile-cookie"></dd></div><div><dt>Session expiry</dt><dd>30 minutes idle / 8 hours max</dd></div></dl>
+      <div class="privacy-note"><strong>Session management</strong><p>Logging out destroys your server-side session. Enabling or disabling 2FA invalidates other authenticated sessions.</p></div></section>
+    </div>
+  </section>
+  <footer><span>Node.js · Express · SQLite · bcrypt · TOTP</span><span>Educational security project · No production security guarantee</span></footer>
+</main>
+</body>
+</html>
